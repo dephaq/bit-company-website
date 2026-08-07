@@ -101,6 +101,6 @@ ssh deploy@bts "docker exec bts-nginx-1 nginx -t && docker exec bts-nginx-1 ngin
 ## SSL / DNS
 
 - DNS: nic.ru (https://www.nic.ru/manager/my_domains.cgi → bit-company.ru)
-- SSL origin: Let's Encrypt webroot, `/opt/bts/certs/live/bit-company.ru/`, renewal через systemd timer.
-- 🛑 **На 07.08.2026 сертификат origin просрочен** (`notAfter=Jul 29 2026`) — renewal не отработал. Посетители не видят: у YC CDN свой действующий серт до 28.09.2026.
-- Проверять **origin, а не домен**: `openssl s_client -connect 89.169.128.195:443 -servername bit-company.ru`. Запрос по домену измеряет CDN и всегда выглядит здоровым.
+- SSL origin: Let's Encrypt webroot, `/opt/bts/certs/live/bit-company.ru/`, renewal через systemd timer `certbot-renew.timer` на хосте, 2×/сутки.
+- Проверять **origin, а не домен**: `openssl s_client -connect 89.169.128.195:443 -servername bit-company.ru`. Запрос по домену измеряет сертификат CDN и всегда выглядит здоровым, даже когда на сервере серт мёртв.
+- 🛑 **Renewal ломался с 30.04.2026 из-за CDN; починено 07.08.2026.** LE приходит на `http://.../.well-known/acme-challenge/<token>`, CDN редиректит `307` на HTTPS, а в 443-м server-блоке ACME-location не было (только в `:80`) → origin отдавал `404` → валидация падала. Фикс — `location ^~ /.well-known/acme-challenge/ { root /var/www/certbot; }` в 443-й блок (`^~` снимает конкуренцию с regex-локациями). Домены без CDN не затронуты: `pe.bit-company.ru` резолвится прямо в origin и обновился 28.07. **У `blackscope.ru` та же болезнь (серт истёк 17.06.2026), но его конфиг в BTS-репо — фикс отдельным PR в `bts-holding`.**
