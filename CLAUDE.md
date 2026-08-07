@@ -111,7 +111,16 @@ Workflow собирает `_site` из:
 2. **Не делать `--standalone` для certbot** — обязательно `--webroot` (auto-renewal через `/opt/bts/certbot-webroot/`), иначе nginx ляжет на 30-60 сек и blackscope/bit-company упадут вместе.
 3. **Не считать, что GH Pages и bit-company.ru идентичны** — совпадает только маркетинговый сайт (см. первую таблицу).
 4. **Не использовать `location = /index.html { return 301 /; }`** — даёт infinite loop с `index index.html`. Только `if ($request_uri = "/index.html")`.
-5. 🛑 **Не забывать, что веб-корень прода — это сам git clone.** `root /opt/sites/bit-company/site` отдаёт наружу **всё** содержимое каталога, а не только страницы: сейчас публично доступны `/CLAUDE.md`, `/README.md`, `/PRESENTATION.md` и весь `/.git/` (`/.git/config` отвечает 200). Репо публичный, так что сами файлы не секрет — но **любой файл, положенный на сервер руками, становится публичным молча**. Так уже вышло с `reports/otchet-14-07.html`. Проверка дрейфа: `ssh deploy@bts "git -C /opt/sites/bit-company/site status --short"` — untracked в веб-корне = публикация без ревью.
+5. 🛑 **Не забывать, что веб-корень прода — это сам git clone.** `root /opt/sites/bit-company/site` отдаёт наружу **всё** содержимое каталога, а не только страницы сайта.
+
+   07.08.2026 в `bit-company.conf` добавлены два блока, закрывающие самое очевидное (проверено: `/CLAUDE.md`, `/README.md`, `/.git/config`, `/.git/index`, `/.github/workflows/pages.yml` → 404):
+   ```nginx
+   location ~ /\.git { return 404; }
+   location ~* \.md$ { return 404; }
+   ```
+   До этого весь `/.git/` был открыт, то есть история репо выкачивалась одним `git-dumper`.
+
+   **Это blacklist, и он закрывает только известное.** Любой файл другого расширения, положенный на сервер руками, по-прежнему публикуется молча — так вышло с `reports/otchet-14-07.html`. Проверка дрейфа перед каждым деплоем: `ssh deploy@bts "git -C /opt/sites/bit-company/site status --short"` — untracked в веб-корне = публикация без ревью. Устойчивое решение (когда дойдут руки) — деплоить не raw-clone, а отдельный каталог публикации по белому списку, как это делает `pages.yml`.
 
 ## SSL / DNS
 

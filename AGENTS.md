@@ -96,7 +96,7 @@ ssh deploy@bts "docker exec bts-nginx-1 nginx -t && docker exec bts-nginx-1 ngin
 2. **Не делать `--standalone` для certbot** — только `--webroot` (`/opt/bts/certbot-webroot/`), иначе nginx ляжет на 30-60 сек и blackscope/bit-company упадут вместе.
 3. **Не считать GH Pages и bit-company.ru идентичными** — совпадает только маркетинговый сайт.
 4. **Не использовать `location = /index.html { return 301 /; }`** — infinite loop с `index index.html`. Только `if ($request_uri = "/index.html")`.
-5. 🛑 **Не забывать, что веб-корень прода — это сам git clone.** Наружу отдаётся всё содержимое каталога: `/CLAUDE.md`, `/README.md`, `/PRESENTATION.md`, весь `/.git/`. Репо публичный, но **любой файл, положенный на сервер руками, становится публичным молча**. Проверка дрейфа: `ssh deploy@bts "git -C /opt/sites/bit-company/site status --short"`.
+5. 🛑 **Не забывать, что веб-корень прода — это сам git clone.** Наружу отдаётся всё содержимое каталога, а не только страницы сайта. 07.08.2026 в `bit-company.conf` добавлены `location ~ /\.git { return 404; }` и `location ~* \.md$ { return 404; }` — служебка и история репо закрыты (проверено: `/CLAUDE.md`, `/.git/config`, `/.git/index` → 404). Но это blacklist: **любой файл другого расширения, положенный на сервер руками, по-прежнему публикуется молча** (так вышло с `reports/otchet-14-07.html`). Проверка дрейфа: `ssh deploy@bts "git -C /opt/sites/bit-company/site status --short"`.
 
 ## SSL / DNS
 
