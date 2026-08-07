@@ -56,15 +56,15 @@
     <div class="wrap">
       <div class="epigraph" style="margin-bottom:32px">«Десятки переключений между Диадоком, Б24, 1С и банком<br>заменяются единым контуром, в котором документ идёт<br>от поступления до проводки автоматически.»</div>
       <div class="mockup">
-        <div class="mockup-bar"><span class="dots"><span></span><span></span><span></span></span><span class="ttl">~ bit/finance/cli — pipeline_status</span></div>
+        <div class="mockup-bar"><span class="dots"><span></span><span></span><span></span></span><span class="ttl">~ bit/finance — статус конвейера</span></div>
         <div class="mockup-body">
-          <div class="line"><span class="arrow">►</span><span>poll Диадок event_feed</span><span class="right">→ 47 events</span></div>
-          <div class="line"><span class="arrow">►</span><span>classify documents</span><span class="right">→ 47 done</span></div>
-          <div class="line"><span class="arrow">►</span><span>AI extract requisites</span><span class="right">→ 45 ok / 2 review</span></div>
-          <div class="line"><span class="arrow">►</span><span>match counterparties</span><span class="right">→ 47 matched</span></div>
-          <div class="line"><span class="arrow">►</span><span>push to 1С (OData)</span><span class="right">→ 45 created</span></div>
-          <div class="line"><span class="arrow">►</span><span>create Б24 tasks</span><span class="right">→ 45 created</span></div>
-          <div class="footline">─ Cycle: 4m 12s <span class="sep">·</span> queue: 0 <span class="sep">·</span> errors: 0</div>
+          <div class="line"><span class="arrow">►</span><span>опрос ленты событий Диадок</span><span class="right">→ 47 событий</span></div>
+          <div class="line"><span class="arrow">►</span><span>классификация документов</span><span class="right">→ 47 обработано</span></div>
+          <div class="line"><span class="arrow">►</span><span>извлечение реквизитов (AI)</span><span class="right">→ 45 готово / 2 на проверку</span></div>
+          <div class="line"><span class="arrow">►</span><span>сопоставление контрагентов</span><span class="right">→ 47 сопоставлено</span></div>
+          <div class="line"><span class="arrow">►</span><span>выгрузка в 1С (OData)</span><span class="right">→ 45 создано</span></div>
+          <div class="line"><span class="arrow">►</span><span>создание задач в Битрикс24</span><span class="right">→ 45 создано</span></div>
+          <div class="footline">─ Цикл: 4 мин 12 с <span class="sep">·</span> очередь: 0 <span class="sep">·</span> ошибок: 0</div>
         </div>
       </div>
     </div>
@@ -158,6 +158,7 @@
         <div class="opt-card"><div class="opt-sub">On-premise</div><h3>Внутренний контур</h3><p>Развёртывание в инфраструктуре заказчика. Astra Linux, PostgreSQL Pro, Docker. Полный контроль данных, документация; исходный код передаётся в объёме, предусмотренном договором.</p></div>
         <div class="opt-card"><div class="opt-sub">Кастомизация</div><h3>Под процессы</h3><p>Доработка доменов под специфику бизнеса. Дополнительные интеграции, новые типы документов, расширенный дашборд. Фикс-цена за релиз.</p></div>
       </div>
+      <div style="margin-top:24px;color:var(--fg-2);font-size:14px;line-height:1.65;max-width:680px">Стоимость определяется составом работ, количеством интеграций и требованиями к инфраструктуре. Модели ценообразования и факторы цены — в разделе <a href="../it-activity.html#pricing">Стоимость работ и услуг</a>.</div>
     </div>
   </section>
 
