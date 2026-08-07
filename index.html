@@ -14,7 +14,7 @@
 <link rel="icon" type="image/x-icon" href="assets/favicon.ico" />
 <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
 <link rel="apple-touch-icon" href="assets/icon.svg" />
-<link rel="stylesheet" href="assets/style.css?v=20260807b" />
+<link rel="stylesheet" href="assets/style.css?v=20260808" />
 </head>
 <body>
 
@@ -23,13 +23,15 @@
     <a class="brand" href="index.html" aria-label="bit, главная">
       <span class="brand-mark" aria-hidden="true"></span><span>bit</span>
     </a>
-    <nav class="nav-links" aria-label="Главная навигация">
+    <nav class="nav-links" id="nav-menu" aria-label="Главная навигация">
       <a href="products/index.html" data-nav="/products">Продукты</a>
       <a href="services/index.html" data-nav="/services">Услуги</a>
+      <a href="it-activity.html" data-nav="/it-activity">ИТ-деятельность</a>
       <a href="about.html" data-nav="/about">О компании</a>
       <a href="contact.html" data-nav="/contact">Контакты</a>
     </nav>
     <a href="contact.html" class="btn btn-primary">Связаться</a>
+    <button class="nav-toggle" type="button" aria-label="Меню" aria-expanded="false" aria-controls="nav-menu"><span></span><span></span><span></span></button>
   </div>
 </header>
 
@@ -243,12 +245,39 @@
     </div>
   </section>
 
+  <!-- F2. PRICING -->
+  <section class="block" id="pricing">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <div class="label">06 / Стоимость</div>
+          <h2>Понятные условия, минимальные пороги.</h2>
+        </div>
+        <div class="right">Минимальная стоимость проекта — 200 000 ₽. Обследование и оценка задачи — бесплатно. Цены действуют с 08.08.2026.</div>
+      </div>
+      <div class="price-table">
+        <div class="price-row"><div class="price-name">Консультация и предпроектное обследование<span class="price-unit">анализ процессов, оценка задачи, план работ</span></div><div class="price-val">бесплатно</div></div>
+        <div class="price-row"><div class="price-name">Заказная разработка программного обеспечения<span class="price-unit">за этап, состав работ фиксируется договором</span></div><div class="price-val">от 200 000 ₽</div></div>
+        <div class="price-row"><div class="price-name">Интеграция информационных систем<span class="price-unit">1С, ЭДО, CRM, государственные системы</span></div><div class="price-val">от 400 000 ₽</div></div>
+        <div class="price-row"><div class="price-name">Разработка и внедрение ИИ-агента<span class="price-unit">обработка документов, RAG на данных заказчика</span></div><div class="price-val">от 700 000 ₽</div></div>
+        <div class="price-row"><div class="price-name">Продукты по подписке<span class="price-unit">транспорт, финансы, сметы, табель — удалённый доступ</span></div><div class="price-val">от 50 000 ₽ / мес</div></div>
+        <div class="price-row"><div class="price-name">Техническая поддержка и сопровождение<span class="price-unit">регламент реагирования фиксируется в договоре</span></div><div class="price-val">от 60 000 ₽ / мес</div></div>
+      </div>
+      <div class="price-note">
+        <p>Указана минимальная стоимость. Итоговая цена зависит от состава работ и фиксируется в договоре. Информация о ценах не является публичной офертой.</p>
+      </div>
+      <div class="hero-cta" style="margin-top:26px">
+        <a href="it-activity.html#pricing" class="btn btn-ghost btn-lg">Полный перечень цен и сведения об ИТ-деятельности</a>
+      </div>
+    </div>
+  </section>
+
   <!-- G. STACK -->
   <section class="block tight" id="technologies">
     <div class="wrap">
       <div class="section-head" style="margin-bottom:32px">
         <div>
-          <div class="label">06 / Стек</div>
+          <div class="label">07 / Стек</div>
           <h2 style="margin-top:14px">Технологии для серьёзной нагрузки.</h2>
         </div>
         <div class="right">Подбираем под задачу — от standalone-скриптов до распределённых систем с миллионами событий в сутки.</div>
@@ -356,6 +385,6 @@
   </div>
 </footer>
 
-<script src="assets/app.js?v=20260807b"></script>
+<script src="assets/app.js?v=20260808"></script>
 </body>
 </html>
