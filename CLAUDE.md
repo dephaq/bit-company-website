@@ -125,9 +125,42 @@ Workflow собирает `_site` из:
 ## SSL / DNS
 
 - DNS: nic.ru (https://www.nic.ru/manager/my_domains.cgi → bit-company.ru)
-- SSL origin: Let's Encrypt webroot, `/opt/bts/certs/live/bit-company.ru/`, авто-renewal через systemd timer на проде.
-- 🛑 **Состояние на 07.08.2026: сертификат origin ПРОСРОЧЕН.** Замер `openssl s_client -connect 89.169.128.195:443 -servername bit-company.ru` → `notBefore=Apr 30 2026`, `notAfter=Jul 29 2026`. То есть auto-renewal не отработал. Посетители этого не видят: браузер разговаривает с YC CDN, а у edge свой действующий сертификат (до 28.09.2026) — но origin в таком виде уязвим к тому, что CDN перестанет его принимать, и прямое обращение к серверу отдаёт просроченный серт.
-- Проверять всегда **origin, а не домен**: `openssl s_client -connect 89.169.128.195:443 -servername bit-company.ru` (запрос по имени домена измеряет CDN и всегда выглядит здоровым).
+- SSL origin: Let's Encrypt webroot, `/opt/bts/certs/live/bit-company.ru/`, auto-renewal через systemd timer `certbot-renew.timer` на хосте (не в контейнере), прогон 2×/сутки.
+- Проверять всегда **origin, а не домен**: `openssl s_client -connect 89.169.128.195:443 -servername bit-company.ru` (запрос по имени домена измеряет сертификат CDN и всегда выглядит здоровым — в браузере замок зелёный, даже когда на сервере серт мёртв).
+
+### 🛑 Renewal ломался с 30.04.2026, потому что домен за CDN (найдено и починено 07.08.2026)
+
+**Симптом:** сертификат origin `notBefore=Apr 30`, `notAfter=Jul 29 2026` — просрочен, при этом сайт работает (CDN отдаёт свой серт до 28.09).
+
+**Корень — не certbot, а маршрут ACME.** Let's Encrypt приходит на `http://bit-company.ru/.well-known/acme-challenge/<token>`; CDN отвечает `307` на HTTPS; а в HTTPS server-блоке `bit-company.conf` **не было** location для ACME — он существовал только в блоке `:80`. Origin возвращал `404`, валидация падала, серт не обновлялся.
+
+Замер, который это доказал (файл положен в webroot вручную):
+
+| Путь | До фикса | После |
+|---|---|---|
+| origin `:80` | 200 | 200 |
+| origin `:443` | **404** | 200 |
+| через CDN, как ходит LE | **404** | 200 |
+
+**Фикс** — в `bit-company.conf`, в 443-й server-блок:
+```nginx
+location ^~ /.well-known/acme-challenge/ {
+    root /var/www/certbot;
+    access_log off;
+}
+```
+`^~` обязателен: снимает конкуренцию с regex-локациями (`~ /\.git`, `~* \.md$`) ниже.
+
+**Почему это касается только доменов за CDN:** `pe.bit-company.ru` резолвится прямо в `89.169.128.195` — LE доходит по HTTP, и его серт спокойно обновился 28.07.2026. Оба домена за CDN (`bit-company.ru`, `blackscope.ru`) — просрочены.
+
+🛑 **У `blackscope.ru` та же болезнь и серт истёк ещё 17.06.2026**, но его server-блок живёт в BTS-репо (`/etc/nginx/conf.d/default.conf`), а не здесь — фикс туда идёт отдельным PR в `bts-holding`.
+
+**Проверка renewal после правки** (не по браузеру — он показывает CDN):
+```bash
+ssh deploy@bts "echo probe > /opt/bts/certbot-webroot/.well-known/acme-challenge/probe"
+curl -sL -o /dev/null -w '%{http_code}\n' http://bit-company.ru/.well-known/acme-challenge/probe   # нужен 200
+ssh deploy@bts "rm -f /opt/bts/certbot-webroot/.well-known/acme-challenge/probe"
+```
 
 ## База знаний агента
 

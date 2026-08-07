@@ -86,6 +86,8 @@ ssh deploy@89.169.128.195 "cd /opt/sites/bit-company/site && git reset --hard <c
 
 Обновляется через systemd timer на сервере (certbot + renewal hook → `nginx -s reload`). Серт от Let's Encrypt действует 90 дней и должен обновляться за 30 дней до истечения.
 
+⚠️ **Домен за CDN требует ACME-location в HTTPS-блоке, а не только в `:80`.** Let's Encrypt приходит по HTTP, CDN редиректит его на HTTPS — и если challenge отдаётся только в 80-м блоке, origin вернёт 404 и валидация провалится. Это ломало renewal с 30.04.2026 и было починено 07.08.2026 добавлением `location ^~ /.well-known/acme-challenge/` в 443-й блок. Поддомены без CDN (например `pe.bit-company.ru`) этим не затронуты.
+
 Проверять состояние нужно **на origin, а не по домену** — запрос по имени домена измеряет сертификат CDN и всегда выглядит здоровым:
 
 ```bash
