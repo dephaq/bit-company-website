@@ -6,8 +6,8 @@
 
 | URL | Что отдаёт | Откуда |
 |---|---|---|
-| https://bit-company.ru/ | **весь корень репо**: маркет-сайт + `oc/` + `pitch-decks/` + `reports/` | Production-сервер BTS, `git pull origin main` вручную |
-| https://dephaq.github.io/bit-company-website/ | **только маркет-сайт**: корневые `*.html`, `assets/`, `products/`, `services/` | GitHub Pages через GitHub Actions |
+| https://bit-company.ru/ | **корень репо за вычетом `.md` и dot-файлов** (закрыты в nginx): маркет-сайт + `oc/` + `pitch-decks/` + `reports/` | Production-сервер BTS, `git pull origin main` вручную |
+| https://dephaq.github.io/bit-company-website/ | **только маркет-сайт**: корневые `*.html`, `assets/`, `products/`, `services/`, `robots.txt`, `sitemap.xml` | GitHub Pages через GitHub Actions |
 
 🛑 Совпадает только маркетинговая часть. `/oc/`, `/pitch-decks/`, `/reports/` на GitHub Pages отдают **404** — ссылки на дашборд и питч-деки давать только с `bit-company.ru`.
 
@@ -20,7 +20,11 @@ bit-company-website/
 ├─ index.html              ← главная страница сайта
 ├─ about.html
 ├─ contact.html
+├─ it-activity.html        ← сведения об ИТ-деятельности (аккредитация Минцифры)
+├─ privacy.html            ← политика обработки персональных данных
 ├─ 404.html                ← брендированная 404 (работает и на проде, и на Pages)
+├─ robots.txt              ← индексация; /oc/, /pitch-decks/, /reports/ закрыты
+├─ sitemap.xml             ← карта сайта
 ├─ products/
 │  ├─ index.html
 │  ├─ timesheet.html
@@ -51,6 +55,8 @@ bit-company-website/
 │  └─ otchet-14-07.html
 ├─ .github/workflows/
 │  └─ pages.yml            ← workflow деплоя сайта на GitHub Pages
+├─ .claude/rules/          ← path-scoped правила для агентов (не публикуются)
+├─ docs/plans/             ← планы работ (не публикуются)
 ├─ CLAUDE.md
 ├─ AGENTS.md
 ├─ PRESENTATION.md
@@ -67,7 +73,7 @@ git push origin main
 
 После push:
 
-- **GitHub Pages** обновится автоматически — но **только если правка попала в `paths:`** (`*.html` в корне, `assets/**`, `products/**`, `services/**`). Правка внутри `oc/`, `pitch-decks/`, `reports/` или `.md`-доки workflow не запускает. Ручной запуск: `gh workflow run pages.yml`.
+- **GitHub Pages** обновится автоматически — но **только если правка попала в `paths:`** (`*.html` в корне, `assets/**`, `products/**`, `services/**`, `robots.txt`, `sitemap.xml`, сам `pages.yml`). Правка внутри `oc/`, `pitch-decks/`, `reports/` или `.md`-доки workflow не запускает. Ручной запуск: `gh workflow run pages.yml`.
 - **Production `bit-company.ru`** нужно подтянуть вручную — он не следит за GitHub:
 
 ```bash
@@ -82,18 +88,27 @@ ssh deploy@89.169.128.195 "cd /opt/sites/bit-company/site && git pull origin mai
 
 Nginx reload не нужен: это статический сайт, файлы читаются с диска.
 
+🛑 **Правил `assets/` — обязательно purge CDN.** `/assets/` кэшируется на 30 дней, и версия в query кэш не обходит (у ресурса `ignore_query_string: true`):
+
+```bash
+yc cdn cache purge --resource-id bc8rtu7bodaccy4hj2sx --path "/assets/*"   # лимит 1/мин
+```
+
 🛑 **Если на сервере в веб-корне есть untracked-файлы** (`git status --short` показывает `??`), `git pull` может отказаться перезаписывать их. Проверять перед деплоем — и помнить, что такие файлы уже публично доступны.
 
 ## GitHub Pages
 
-Workflow собирает `_site` только из публичных файлов:
+Workflow собирает `_site` из публикуемых файлов:
 
 - `*.html` (корневые)
 - `assets/**`
 - `products/**`
 - `services/**`
+- `robots.txt`, `sitemap.xml`
 
-Документация, служебные файлы, `oc/`, `pitch-decks/` и `reports/` не публикуются.
+`.md`-доки, служебные каталоги репозитория (`.claude/`, `docs/`), `oc/`, `pitch-decks/` и `reports/` не публикуются.
+
+**Clean URLs есть только на проде.** Nginx делает 301 с `/about.html` на `/about`; на Pages канонизации нет — там открываются оба варианта.
 
 Для работы Pages в настройках репозитория должно быть:
 
@@ -105,10 +120,11 @@ Workflow собирает `_site` только из публичных файл�
 Прод стоит за YC CDN, поэтому обычный `curl` по домену меряет кэш edge, а не сервер. Проверка деплоя — прямо к origin:
 
 ```bash
-# origin, минуя CDN (-k: origin-сертификат может быть просрочен, см. CLAUDE.md)
+# origin, минуя CDN (серт origin валиден с 07.08.2026 до 05.11.2026;
+# -k нужен только если renewal снова сломается — см. CLAUDE.md)
 curl -s --resolve bit-company.ru:443:89.169.128.195 https://bit-company.ru/ -k | grep -E "<title>"
 
-# через CDN — смотреть cache-status: MISS означает, что ответ пришёл с origin
+# через CDN — MISS/EXPIRED означает, что ответ пришёл с origin, HIT это кэш
 curl -sI https://bit-company.ru/ | grep -E "cache-status|last-modified"
 
 # GitHub Pages
@@ -133,9 +149,11 @@ ssh deploy@bts "cd /opt/sites/bit-company/site && git reset --hard <prev-sha>"
 
 `reset --hard` не удаляет untracked-файлы веб-корня — они переживут откат.
 
-GitHub Pages:
+GitHub Pages — через revert в отдельной ветке и PR (прямой push в `main` в этом репозитории не используется, всё идёт squash-мержем):
 
 ```bash
+git checkout -b revert/<что>
 git revert <bad-commit>
-git push origin main
+git push -u origin revert/<что>
+gh pr create --fill && gh pr merge --squash --delete-branch
 ```

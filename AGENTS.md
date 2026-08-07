@@ -9,7 +9,7 @@
 | URL | Что отдаёт | Как обновляется |
 |---|---|---|
 | https://bit-company.ru/ | **весь корень репо**: лендинг, страницы, `oc/`, `pitch-decks/`, `reports/` | вручную: `git pull` на сервере |
-| https://dephaq.github.io/bit-company-website/ | **только маркетинговый сайт**: корневые `*.html`, `assets/`, `products/`, `services/` | автоматически: GitHub Actions |
+| https://dephaq.github.io/bit-company-website/ | **только маркетинговый сайт**: корневые `*.html`, `assets/`, `products/`, `services/`, `robots.txt`, `sitemap.xml` | автоматически: GitHub Actions |
 
 🛑 **`/oc/`, `/pitch-decks/` и `/reports/` живут ТОЛЬКО на `bit-company.ru`** — на GitHub Pages они отдают 404, потому что `.github/workflows/pages.yml` их не копирует.
 
