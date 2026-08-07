@@ -14,6 +14,8 @@ on:
       - 'assets/**'
       - 'products/**'
       - 'services/**'
+      - 'robots.txt'
+      - 'sitemap.xml'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -42,6 +44,7 @@ jobs:
         run: |
           mkdir -p _site
           cp ./*.html _site/
+          cp ./robots.txt ./sitemap.xml _site/
           cp -R assets products services _site/
 
       - name: Upload site artifact

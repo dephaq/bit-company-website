@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+
+# Внутренние материалы: дашборд, питч-деки и отчёты заказчикам.
+# Ссылок с сайта на них нет, в поиске им делать нечего.
+Disallow: /oc/
+Disallow: /pitch-decks/
+Disallow: /reports/
+
+Sitemap: https://bit-company.ru/sitemap.xml
