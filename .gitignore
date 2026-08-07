@@ -15,3 +15,7 @@ desktop.ini
 # Local builds / temp
 .tmp/
 node_modules/
+
+# Claude Code — рабочие воркти внутри репо (git worktree add .claude/worktrees/<name>)
+# Без этого GitHub Desktop показывает воркти как untracked-мусор в основном чекауте.
+.claude/worktrees/
