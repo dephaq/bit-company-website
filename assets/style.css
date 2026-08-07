@@ -683,9 +683,21 @@ form.bit-form {
   cursor: pointer; letter-spacing: 0;
   text-transform: none; font-weight: 400;
 }
+/* Сбрасываем общий стиль .field input: он ставит appearance:none, padding 10/12,
+   рамку и width:100% — из-за них чекбокс рендерился прямоугольником во всю строку.
+   appearance возвращаем нативный, иначе accent-color нечего красить. */
 .check-line input[type="checkbox"] {
-  flex: none; width: 16px; height: 16px; margin-top: 1px;
-  accent-color: var(--accent); cursor: pointer;
+  flex: none;
+  width: 16px; height: 16px; min-width: 16px;
+  margin: 1px 0 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+  appearance: auto;
+  -webkit-appearance: checkbox;
+  accent-color: var(--accent);
+  cursor: pointer;
 }
 .check-line a { color: var(--fg-2); text-decoration: underline; text-underline-offset: 2px; }
 .check-line a:hover { color: var(--accent); }
