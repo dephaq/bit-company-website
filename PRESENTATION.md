@@ -56,7 +56,10 @@ bit-company-website/
 ├─ .github/workflows/
 │  └─ pages.yml            ← workflow деплоя сайта на GitHub Pages
 ├─ .claude/rules/          ← path-scoped правила для агентов (не публикуются)
-├─ docs/plans/             ← планы работ (не публикуются)
+├─ docs/                   ← не публикуется (nginx: location ^~ /docs/)
+│  ├─ check-511.py         ← сверка страницы с приказом Минцифры N 511
+│  └─ check-prices.py      ← сверка трёх слоёв цен и пункта меню
+├─ BACKLOG.md              ← отложенные задачи
 ├─ CLAUDE.md
 ├─ AGENTS.md
 ├─ PRESENTATION.md
