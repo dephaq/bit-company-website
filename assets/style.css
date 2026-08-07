@@ -225,6 +225,34 @@ header.nav {
   background: var(--accent);
 }
 
+/* Кнопка мобильного меню — на десктопе скрыта */
+.nav-toggle {
+  display: none;
+  width: 38px;
+  height: 34px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius);
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+.nav-toggle:hover { border-color: var(--line-3); }
+.nav-toggle span {
+  display: block;
+  width: 16px;
+  height: 1.5px;
+  background: var(--fg);
+  transition: transform var(--t), opacity var(--t);
+}
+.nav-toggle[aria-expanded="true"] span:nth-child(1) { transform: translateY(6.5px) rotate(45deg); }
+.nav-toggle[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
+.nav-toggle[aria-expanded="true"] span:nth-child(3) { transform: translateY(-6.5px) rotate(-45deg); }
+
 /* ───────────── Buttons ───────────── */
 .btn {
   --h: 36px;
@@ -867,6 +895,49 @@ footer.foot {
   line-height: 1.6;
 }
 
+/* Price table — «услуга → от N ₽» */
+.price-table { border-top: 1px solid var(--line); }
+.price-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 24px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+  align-items: baseline;
+}
+.price-row .price-name { font-size: 14px; color: var(--fg); line-height: 1.5; }
+.price-row .price-unit {
+  display: block;
+  margin-top: 5px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  color: var(--fg-3);
+  letter-spacing: 0.02em;
+}
+.price-row .price-val {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 14px;
+  color: var(--accent);
+  text-align: right;
+  white-space: nowrap;
+}
+.price-note {
+  margin-top: 20px;
+  font-size: 12.5px;
+  color: var(--fg-3);
+  line-height: 1.75;
+}
+.price-note p { margin: 0 0 6px; }
+.price-note p:last-child { margin-bottom: 0; }
+
+/* Быстрые якоря в шапке страницы раскрытия */
+.page-jump { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 26px; }
+
+@media (max-width: 560px) {
+  .price-row { grid-template-columns: 1fr; gap: 6px; }
+  .price-row .price-val { text-align: left; }
+}
+
 /* Integrations row */
 .integrations-row {
   font-family: 'JetBrains Mono', monospace;
@@ -1086,7 +1157,32 @@ footer.foot {
 }
 @media (max-width: 880px) {
   :root { --pad: 20px; }
-  .nav-links { display: none; }
+  /* Навигация уезжает в выпадающее меню, открывается кнопкой .nav-toggle */
+  .nav-toggle { display: flex; }
+  .nav-inner .btn-primary { margin-left: auto; }
+  .nav-links {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 4px var(--pad) 12px;
+    background: rgba(10,10,11,0.97);
+    backdrop-filter: saturate(140%) blur(10px);
+    -webkit-backdrop-filter: saturate(140%) blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav-links.open { display: flex; }
+  .nav-links a {
+    padding: 14px 0;
+    font-size: 15px;
+    border-bottom: 1px solid var(--line);
+  }
+  .nav-links a:last-child { border-bottom: none; }
+  .nav-links a.active::after { display: none; }
   .hero { padding: 80px 0 64px; }
   section.block { padding: 64px 0; }
   .triad { grid-template-columns: 1fr; }

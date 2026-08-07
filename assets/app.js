@@ -17,6 +17,46 @@
     });
   }
 
+  // ───── Мобильное меню ─────
+  function initNavToggle() {
+    var btn = document.querySelector('.nav-toggle');
+    var menu = document.getElementById('nav-menu');
+    if (!btn || !menu) return;
+
+    function isOpen() { return menu.classList.contains('open'); }
+    function close() {
+      menu.classList.remove('open');
+      btn.setAttribute('aria-expanded', 'false');
+    }
+
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var open = menu.classList.toggle('open');
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+
+    // Переход по пункту меню закрывает его — иначе якорь скроллит под открытой панелью
+    menu.addEventListener('click', function (e) {
+      if (e.target.closest('a')) close();
+    });
+
+    document.addEventListener('click', function (e) {
+      if (isOpen() && !menu.contains(e.target) && !btn.contains(e.target)) close();
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && isOpen()) {
+        close();
+        btn.focus();
+      }
+    });
+
+    // Расширили окно до десктопа при открытом меню — состояние сбрасываем
+    window.addEventListener('resize', function () {
+      if (isOpen() && window.innerWidth > 880) close();
+    });
+  }
+
   // ───── Reveal-on-scroll ─────
   function initReveal() {
     var sels = '.hero h1, .hero .sub, .hero-cta, .hero-meta, .hero-badges, .triad-item, .card, .why-cell, .metric-cell, .step, .domain-card, .product-row, .opt-card, .team-card, .method-card, .scale-row, .highlight, .mockup';
@@ -230,6 +270,7 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     setActiveNav();
+    initNavToggle();
     initReveal();
     initForm();
     initHeroParallax();
