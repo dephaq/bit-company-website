@@ -895,6 +895,38 @@ footer.foot {
   line-height: 1.6;
 }
 
+/* Дословная формулировка приказа — под раскрытием, чтобы страница не была полотном */
+.code-full { margin-top: 8px; }
+.code-full summary {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--fg-3);
+  cursor: pointer;
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: color var(--t);
+}
+.code-full summary::-webkit-details-marker { display: none; }
+.code-full summary::before {
+  content: "+";
+  display: inline-block;
+  width: 13px;
+  text-align: center;
+  color: var(--accent);
+}
+.code-full[open] summary::before { content: "−"; }
+.code-full summary:hover { color: var(--fg-2); }
+.code-full-text {
+  margin-top: 10px;
+  padding-left: 13px;
+  border-left: 1px solid var(--line-2);
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--fg-3);
+}
+
 /* Price table — «услуга → от N ₽» */
 .price-table { border-top: 1px solid var(--line); }
 .price-row {
@@ -932,6 +964,19 @@ footer.foot {
 
 /* Быстрые якоря в шапке страницы раскрытия */
 .page-jump { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 26px; }
+.page-jump .jump-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  opacity: 0.55;
+  margin-right: 8px;
+  letter-spacing: 0.04em;
+}
+/* Выделенный пункт крупнее и с подсветкой — «Стоимость» ищут первой */
+.page-jump .btn-primary {
+  box-shadow: 0 0 0 3px var(--accent-3);
+  font-weight: 600;
+}
+.page-jump .btn-primary .jump-num { opacity: 0.7; }
 
 @media (max-width: 560px) {
   .price-row { grid-template-columns: 1fr; gap: 6px; }
@@ -1170,10 +1215,10 @@ footer.foot {
     align-items: stretch;
     gap: 0;
     padding: 4px var(--pad) 12px;
-    background: rgba(10,10,11,0.97);
-    backdrop-filter: saturate(140%) blur(10px);
-    -webkit-backdrop-filter: saturate(140%) blur(10px);
+    /* Сплошной фон, не полупрозрачный: сквозь rgba сквозил текст страницы */
+    background: var(--bg);
     border-bottom: 1px solid var(--line);
+    box-shadow: 0 12px 24px rgba(0,0,0,0.45);
   }
   .nav-links.open { display: flex; }
   .nav-links a {
