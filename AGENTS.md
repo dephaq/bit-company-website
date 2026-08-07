@@ -26,9 +26,13 @@ GitHub: https://github.com/dephaq/bit-company-website (public, dephaq, не jojo
 ```text
 index.html · about.html · contact.html · 404.html   маркетинговый сайт
 it-activity.html         «Сведения об ИТ-деятельности» — обязательное
-                         раскрытие для аккредитации Минцифры
+                         раскрытие для аккредитации Минцифры.
+                         Канон цен — секция id="pricing"
 privacy.html             политика обработки персональных данных
 robots.txt · sitemap.xml индексация
+BACKLOG.md               отложенные задачи
+docs/check-511.py        сверка страницы с приказом N 511 (21 пункт)
+docs/check-prices.py     сверка трёх слоёв цен и пункта меню
 products/{index,finance,logistics,smeta,timesheet}.html
 services/{index,ai-agents,development,integrations}.html
 assets/{style.css,app.js,icon.svg,logo.svg,favicon.ico}
@@ -109,7 +113,7 @@ ssh deploy@bts "docker exec bts-nginx-1 nginx -t && docker exec bts-nginx-1 ngin
 3. **Не считать GH Pages и bit-company.ru идентичными** — совпадает только маркетинговый сайт.
 4. **Не использовать `location = /index.html { return 301 /; }`** — infinite loop с `index index.html`. Только `if ($request_uri = "/index.html")`.
 5. 🛑 **Не забывать, что веб-корень прода — это сам git clone.** Наружу отдаётся всё содержимое каталога. 07.08.2026 закрыты `location ~ /\.` (**все** dot-файлы), `location ^~ /docs/` и `location ~* \.md$`. Но это blacklist: **любой файл другого типа публикуется молча** — так вышло с `reports/otchet-14-07.html`, а затем с `.mcp.json` (отдавал 200). Проверка дрейфа: `ssh deploy@bts "git -C /opt/sites/bit-company/site status --short"` плюс curl по новому файлу после деплоя.
-6. 🛑 **Не выдумывать данные на `it-activity.html`** — суммы, реестровые номера, заявления о правах. Недостоверные сведения = основание для аннулирования аккредитации (п. 22 «и» Положения 1729). Реквизиты сверять с выпиской ЕГРЮЛ, коды приказа 449 приводить дословными формулировками.
+6. 🛑 **Не выдумывать данные на `it-activity.html`** — реестровые номера, заявления о правах, налоговый режим. Недостоверные сведения = основание для аннулирования аккредитации (п. 22 «и» Положения 1729). Реквизиты сверять с выпиской ЕГРЮЛ, коды приказа 449 приводить дословными формулировками (они лежат внутри `<details class="code-full">`, видимая строка — краткая суть; не сокращать и не удалять). Цены с 08.08.2026 **опубликованы конкретными суммами** и утверждены владельцами — менять их только по их слову, после правки гнать `docs/check-prices.py`. Полнота обязательных сведений проверяется `docs/check-511.py`.
 
 ## SSL / DNS
 
