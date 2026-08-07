@@ -1,23 +1,46 @@
 # bit-company-website — контекст для Claude
 
-## ⚠️ Прежде чем что-либо делать — прочитай PRESENTATION.md
+> Сверено с живым продом, GitHub Pages и git 07.08.2026. Даты и «что где лежит» — самый быстро гниющий раздел: перед тем как опереться на факт отсюда, перемерь его (команды даны рядом с каждым утверждением).
 
-Этот репо публикуется в **двух местах одновременно**, но теперь оба места отдают один и тот же маркетинговый сайт:
+## Где публикуется этот репо
 
-| URL | Источник |
-|---|---|
-| https://bit-company.ru/ | корень репо (лендинг + страницы сайта) |
-| https://dephaq.github.io/bit-company-website/ | GitHub Pages artifact из корневого сайта |
+Две площадки, и они отдают **не одно и то же**:
 
-**Полный гайд:** [PRESENTATION.md](./PRESENTATION.md). Файловая структура, как править что, gotcha'и.
+| URL | Что отдаёт | Как обновляется |
+|---|---|---|
+| https://bit-company.ru/ | **весь корень репо**: лендинг, страницы, `oc/`, `pitch-decks/`, `reports/` | вручную: `git pull` на сервере |
+| https://dephaq.github.io/bit-company-website/ | **только маркетинговый сайт**: корневые `*.html`, `assets/`, `products/`, `services/` | автоматически: GitHub Actions |
 
-Прежняя презентация из `presentation/` больше не нужна и не публикуется на GitHub Pages.
+🛑 **`/oc/`, `/pitch-decks/` и `/reports/` живут ТОЛЬКО на `bit-company.ru`** — на GitHub Pages они отдают 404, потому что `pages.yml` их не копирует. Ссылку на дашборд или питч-дек давать только с домена `bit-company.ru`.
+
+Каталог `presentation/` **удалён** коммитом `6726405` (01.06.2026) — не искать, не восстанавливать, не упоминать как живой. Nginx на проде дополнительно возвращает 404 на `/presentation*`.
 
 ## Что это
 
 Маркетинговый сайт **ООО «БИТ»** (Бизнес Информационные Технологии) — нового юр.лица под продуктовое направление. Сайт презентует SaaS-продукты, разработанные внутри **BTS Holding** (та же команда, та же экспертиза, отдельная контейнерная упаковка для b2b-рынка).
 
 GitHub: https://github.com/dephaq/bit-company-website (public, dephaq, не jojoprison).
+
+## Состав сайта
+
+```text
+index.html · about.html · contact.html · 404.html   маркетинговый сайт
+products/{index,finance,logistics,smeta,timesheet}.html
+services/{index,ai-agents,development,integrations}.html
+assets/{style.css,app.js,icon.svg,logo.svg,favicon.ico}
+
+oc/index.html            React-дашборд «BTS Holding · Дашборд автоматизации
+                         бухгалтерии» (Диадок → AI → Битрикс24 → 1С).
+                         React самохостится (react*.js рядом) — чтобы
+                         открывалось из РФ без VPN. Только на bit-company.ru.
+pitch-decks/index.html   страница выбора деки
+pitch-decks/ai/          AI Pitch Deck (React-мультифайл + deck-stage.js)
+pitch-decks/products/    «Развитие продуктов», одиночный index.html (~945 KB)
+reports/                 отчёты заказчику (otchet-14-07.html — «План → факт:
+                         подбор номенклатуры и точность 1С»)
+```
+
+На `/oc/` и `/pitch-decks/` **нет ссылок ни с одной страницы сайта** — попасть можно только по прямому URL. Листинг `/reports/` закрыт (403), но сам файл по прямому URL открыт всем.
 
 ## Жёсткие продуктовые правила для smeta
 
@@ -38,7 +61,7 @@ GitHub: https://github.com/dephaq/bit-company-website (public, dephaq, не jojo
 
 ## Production deploy — bit-company.ru
 
-Stack: статический HTML/CSS, без сборки. Хостится на BTS prod-сервере через multi-tenant nginx.
+Stack: статический HTML/CSS + немного React на `oc/` и `pitch-decks/ai/`, без сборки. Хостится на BTS prod-сервере через multi-tenant nginx, **за Yandex Cloud CDN**.
 
 ```bash
 # 1. локальные правки → коммит → push в main
@@ -47,11 +70,15 @@ git add -A && git commit -m "..." && git push origin main
 # 2. одна команда на проде — nginx reload НЕ нужен (статика читается с диска при каждом запросе)
 ssh deploy@bts "cd /opt/sites/bit-company/site && git pull origin main"
 
-# 3. live-верификация
-curl -s https://bit-company.ru/ | grep -E "<нужная-фраза>"
+# 3. live-верификация — мимо CDN, прямо к origin (обычный curl вернёт кэш edge!)
+curl -s --resolve bit-company.ru:443:89.169.128.195 https://bit-company.ru/ -k | grep -E "<нужная-фраза>"
 ```
 
-**Откат:** `ssh deploy@bts "cd /opt/sites/bit-company/site && git reset --hard <prev-sha>"`.
+🛑 **Перед origin стоит YC CDN** (`cache-host: yccdn-nlams-0N`, `cache-status: HIT`). Обычный `curl https://bit-company.ru/...` меряет edge, а не сервер: правка может уже доехать, а проверка показать старое (и наоборот). Арбитры: `--resolve` на IP как выше, либо `cache-status: MISS` в заголовках, либо purge ресурса в YC CDN. HTML отдаётся без `cache-control` — edge кэширует по эвристике и валидирует по `etag`/`last-modified`; `/assets/` — жёстко `max-age=2592000` (30 дней), там purge обязателен.
+
+**Откат:** `ssh deploy@bts "cd /opt/sites/bit-company/site && git reset --hard <prev-sha>"` — но `reset --hard` не трогает untracked-файлы в веб-корне, они переживут откат.
+
+**Clean URLs:** nginx делает 301 с `/path.html` → `/path` (и `/index.html` → `/`). В ссылках и проверках использовать URL **без** `.html`, иначе первый ответ — редирект, а не страница. На GitHub Pages канонизации нет: там открываются оба варианта.
 
 **Если правишь nginx-конфиг** (`/opt/sites-extra/bit-company.conf` на сервере, **вне BTS-репо**):
 ```bash
@@ -63,42 +90,36 @@ ssh deploy@bts "docker exec bts-nginx-1 nginx -t && docker exec bts-nginx-1 ngin
 
 ## GitHub Pages
 
-Деплой GitHub Pages полностью автоматический через `.github/workflows/pages.yml`.
+Деплой полностью автоматический через `.github/workflows/pages.yml`.
 
 Workflow собирает `_site` из:
 
-- `*.html`
+- `*.html` (только корневые)
 - `assets/**`
 - `products/**`
 - `services/**`
 
-Push в `main` с изменением этих файлов обновит `https://dephaq.github.io/bit-company-website/` через GitHub Actions.
+Те же четыре пути стоят в `paths:` триггера. Значит:
 
-## Связанные заметки в Obsidian (vault main)
-
-- `Atom — bit-company.ru production hot paths (где править что и как)` — runbook deploy
-- `Molecule — bit-company.ru deploy + multi-tenant nginx (BTS prod)` — архитектура
-- `Atom — bit-company.ru deploy plan на BTS prod (nginx symlink gotcha)` — gotcha с symlink
-- `Atom — bit-company.ru prod sync drift (12 коммитов untouched после деплоя)` — урок про ручной `ssh git pull`
-- `Atom — YC CDN 14 гочей setup ourcdn 2026-05-01` — CDN edge перед origin (purge через `yc cdn`)
-- `Session — 2026-04-30 bit-company.ru live + multi-tenant nginx complete` — chronicle первого деплоя
-- `MOC — BTS Holding` — карта контента holding-связанных заметок
-
-## Auto-memory (Claude Code) — кросс-проектная
-
-- **bit-company-website project** (этот): `~/.claude/projects/-Users-jkaseq-Documents-projects-bit-company-website/memory/cross_project_bit_company.md` — полная карта файлов / runbook / гочи / связь с bts-holding и bts-max-bot. Читается автоматически при запуске Claude из этого проекта.
-- **bts-holding project** (соседний): `~/.claude/projects/-Users-jkaseq-Documents-projects-bts-holding/memory/bit_company_landing_presentation_split.md` — историческая memory про разделение лендинга и презентации; учитывать, что сейчас GitHub Pages публикует обычный сайт.
-- Обе memory файла **синхронизированы по содержанию** (создавались в одной сессии 04.05.2026), но **разные по фокусу:** этот — для работы внутри bit-company, тот — для bts-holding-сессий.
+- push, тронувший **только** `oc/`, `pitch-decks/`, `reports/`, `.md`-доки — workflow **не запустит**, и это нормально: этих каталогов в публикации нет;
+- обновить Pages вручную можно через `workflow_dispatch` (`gh workflow run pages.yml`);
+- Source в Settings должен быть `GitHub Actions`.
 
 ## Что НЕ делать
 
 1. **Не править nginx-конфиг через BTS-репо** — `/opt/sites-extra/bit-company.conf` живёт **отдельно** на сервере. `make deploy-back` его не затронет.
 2. **Не делать `--standalone` для certbot** — обязательно `--webroot` (auto-renewal через `/opt/bts/certbot-webroot/`), иначе nginx ляжет на 30-60 сек и blackscope/bit-company упадут вместе.
-3. **GH Pages** теперь публикует тот же маркетинговый сайт, что и `bit-company.ru`, через GitHub Actions artifact. Source в Settings должен быть `GitHub Actions`.
+3. **Не считать, что GH Pages и bit-company.ru идентичны** — совпадает только маркетинговый сайт (см. первую таблицу).
 4. **Не использовать `location = /index.html { return 301 /; }`** — даёт infinite loop с `index index.html`. Только `if ($request_uri = "/index.html")`.
+5. 🛑 **Не забывать, что веб-корень прода — это сам git clone.** `root /opt/sites/bit-company/site` отдаёт наружу **всё** содержимое каталога, а не только страницы: сейчас публично доступны `/CLAUDE.md`, `/README.md`, `/PRESENTATION.md` и весь `/.git/` (`/.git/config` отвечает 200). Репо публичный, так что сами файлы не секрет — но **любой файл, положенный на сервер руками, становится публичным молча**. Так уже вышло с `reports/otchet-14-07.html`. Проверка дрейфа: `ssh deploy@bts "git -C /opt/sites/bit-company/site status --short"` — untracked в веб-корне = публикация без ревью.
 
 ## SSL / DNS
 
 - DNS: nic.ru (https://www.nic.ru/manager/my_domains.cgi → bit-company.ru)
-- SSL: Let's Encrypt webroot, авто-renewal через systemd timer на проде, в `/opt/bts/certs/live/bit-company.ru/`
-- Истечение: ~29.07.2026 (auto-renewal стрельнёт ~29.06.2026)
+- SSL origin: Let's Encrypt webroot, `/opt/bts/certs/live/bit-company.ru/`, авто-renewal через systemd timer на проде.
+- 🛑 **Состояние на 07.08.2026: сертификат origin ПРОСРОЧЕН.** Замер `openssl s_client -connect 89.169.128.195:443 -servername bit-company.ru` → `notBefore=Apr 30 2026`, `notAfter=Jul 29 2026`. То есть auto-renewal не отработал. Посетители этого не видят: браузер разговаривает с YC CDN, а у edge свой действующий сертификат (до 28.09.2026) — но origin в таком виде уязвим к тому, что CDN перестанет его принимать, и прямое обращение к серверу отдаёт просроченный серт.
+- Проверять всегда **origin, а не домен**: `openssl s_client -connect 89.169.128.195:443 -servername bit-company.ru` (запрос по имени домена измеряет CDN и всегда выглядит здоровым).
+
+## База знаний агента
+
+Подробности по этому проекту — deploy-runbook, архитектура multi-tenant nginx, гочи с symlink и CDN, хроника первого запуска — лежат в базе знаний агента (темы: `bit-company.ru deploy`, `multi-tenant nginx`, `YC CDN`). Отдельно там же — карта связей с `bts-holding` и `bts-max-bot`.
