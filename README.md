@@ -2,7 +2,7 @@
 
 Сайт IT-компании bit (ООО «БИТ» — Бизнес Информационные Технологии).
 
-Статичный сайт: HTML + CSS + минимум JS, без фреймворков и сборщиков.
+Статичный сайт без сборщиков: HTML + CSS + минимум JS. Исключение — дашборд `oc/` и дека `pitch-decks/ai/`, где используется React, подключённый локальными файлами (без CDN и без бандлера).
 
 ## Структура
 
@@ -11,6 +11,7 @@
 ├── index.html              Главная
 ├── about.html              О компании
 ├── contact.html            Связаться
+├── 404.html                Брендированная 404
 ├── products/               Страницы продуктов
 │   ├── index.html
 │   ├── finance.html
@@ -22,39 +23,44 @@
 │   ├── ai-agents.html
 │   ├── integrations.html
 │   └── development.html
-└── assets/                 CSS / JS / шрифты
+├── assets/                 CSS / JS / логотип / фавикон
+├── oc/                     Дашборд автоматизации бухгалтерии (React, self-hosted)
+├── pitch-decks/            Питч-деки: выбор + ai/ + products/
+└── reports/                Отчёты заказчику
 ```
 
 ## Локальный просмотр
 
 ```bash
-python -m http.server 8000
+python3 -m http.server 8000
 # открыть http://localhost:8000
 ```
 
 ## GitHub Pages
 
-GitHub Pages публикует тот же статический сайт, что и production:
-
 https://dephaq.github.io/bit-company-website/
 
-Деплой идёт через GitHub Actions из `.github/workflows/pages.yml`. Workflow собирает `_site` из публичных файлов: `*.html`, `assets/**`, `products/**`, `services/**`.
+Деплой идёт через GitHub Actions из `.github/workflows/pages.yml`. Workflow собирает `_site` из публичных файлов: корневые `*.html`, `assets/**`, `products/**`, `services/**`.
+
+**Pages публикует не весь сайт:** `oc/`, `pitch-decks/` и `reports/` в артефакт не попадают и отдают там 404 — они доступны только на `bit-company.ru`. Те же четыре пути стоят в `paths:` триггера, поэтому push, тронувший только их, workflow не запускает (ручной запуск — `gh workflow run pages.yml`).
 
 ## Production hosting — bit-company.ru
 
-Сайт хостится на **production-сервере BTS Holding** (`89.169.128.195`) рядом с `blackscope.ru` через multi-tenant nginx.
+Сайт хостится на **production-сервере BTS Holding** (`89.169.128.195`) рядом с `blackscope.ru` через multi-tenant nginx, за Yandex Cloud CDN.
 BTS-сервер уже есть, nginx уже есть, серт через общий certbot — выгоднее поднять рядом, чем держать отдельный VPS.
 
 ### Ключевые пути на проде
 
 | Что | Где |
 |---|---|
-| Git clone сайта | `/opt/sites/bit-company/site/` (deploy:deploy) |
+| Git clone сайта (он же веб-корень) | `/opt/sites/bit-company/site/` (deploy:deploy) |
 | Nginx server-блок | `/opt/sites-extra/bit-company.conf` (deploy:deploy) |
 | SSL сертификат | `/opt/bts/certs/live/bit-company.ru/` (Let's Encrypt webroot) |
 | ACME challenges | `/opt/bts/certbot-webroot/` (общий с blackscope.ru) |
 
 Эти каталоги **вне репо BTS** (`/opt/bts/repo/`) — выживают `git pull` BTS при `make deploy-back`.
+
+Веб-корень — это сам git clone, поэтому наружу отдаётся всё его содержимое, включая служебные файлы. Любой файл, положенный на сервер вручную, становится публично доступным.
 
 ### Как обновить сайт на проде
 
@@ -64,11 +70,11 @@ BTS-сервер уже есть, nginx уже есть, серт через о�
 ssh deploy@89.169.128.195 "cd /opt/sites/bit-company/site && git pull origin main"
 ```
 
-**Reload nginx не требуется** — статика читается с диска при каждом запросе. Изменения видны мгновенно.
+**Reload nginx не требуется** — статика читается с диска при каждом запросе. Но перед origin стоит CDN: посетители могут ещё какое-то время получать закэшированную версию. Чтобы проверить именно сервер, надо обращаться к origin напрямую (`curl --resolve bit-company.ru:443:89.169.128.195 ...`) или смотреть заголовок `cache-status`.
 
 ### Как добавить новый файл / папку
 
-Просто положить в репо, `git push`, `git pull` на сервере. Nginx настроен на `try_files $uri $uri.html $uri/ =404` — найдёт новый html автоматически.
+Положить в репо, `git push`, `git pull` на сервере. Nginx настроен на `try_files $uri $uri.html $uri/ =404` — найдёт новый html автоматически. URL канонизируется без `.html`: `/about.html` отвечает 301 на `/about`.
 
 ### Откат
 
@@ -78,7 +84,14 @@ ssh deploy@89.169.128.195 "cd /opt/sites/bit-company/site && git reset --hard <c
 
 ### Renewal сертификата
 
-Обновляется автоматически через systemd timer на сервере (`certbot.timer` 2× в день + renewal hook → `nginx -s reload`). Серт от Let's Encrypt действует 90 дней, обновится за 30 дней до истечения.
+Обновляется через systemd timer на сервере (certbot + renewal hook → `nginx -s reload`). Серт от Let's Encrypt действует 90 дней и должен обновляться за 30 дней до истечения.
+
+Проверять состояние нужно **на origin, а не по домену** — запрос по имени домена измеряет сертификат CDN и всегда выглядит здоровым:
+
+```bash
+openssl s_client -connect 89.169.128.195:443 -servername bit-company.ru </dev/null 2>/dev/null \
+  | openssl x509 -noout -dates
+```
 
 ### Архитектура multi-tenant nginx (BTS server)
 
@@ -92,7 +105,7 @@ bts-nginx-1 container
     └── bit-company/site/             ← git repo dephaq/bit-company-website
 ```
 
-Полный гайд по multi-tenant архитектуре и тому как добавить **третий** домен на этот же сервер — в Obsidian-vault: `Molecule — bit-company.ru deploy + multi-tenant nginx (BTS prod)`.
+Полный гайд по multi-tenant архитектуре и тому, как добавить **третий** домен на этот же сервер, — в базе знаний агента (тема: multi-tenant nginx на BTS prod).
 
 ## Контакты
 

@@ -1,13 +1,17 @@
 # Публикация сайта — что где живёт
 
-Этот репозиторий теперь публикует **один и тот же маркетинговый сайт** в двух местах:
+> Сверено с живым продом и GitHub Pages 07.08.2026.
+
+Репозиторий публикуется в двух местах, и они отдают **разный объём** содержимого:
 
 | URL | Что отдаёт | Откуда |
 |---|---|---|
-| https://bit-company.ru/ | Маркет-лендинг + страницы сайта | Production-сервер BTS, читает корень репо через `git pull origin main` |
-| https://dephaq.github.io/bit-company-website/ | Тот же маркет-лендинг + страницы сайта | GitHub Pages через GitHub Actions |
+| https://bit-company.ru/ | **весь корень репо**: маркет-сайт + `oc/` + `pitch-decks/` + `reports/` | Production-сервер BTS, `git pull origin main` вручную |
+| https://dephaq.github.io/bit-company-website/ | **только маркет-сайт**: корневые `*.html`, `assets/`, `products/`, `services/` | GitHub Pages через GitHub Actions |
 
-Прежняя презентация из `presentation/` больше не используется и удалена из публикации.
+🛑 Совпадает только маркетинговая часть. `/oc/`, `/pitch-decks/`, `/reports/` на GitHub Pages отдают **404** — ссылки на дашборд и питч-деки давать только с `bit-company.ru`.
+
+Каталог `presentation/` удалён коммитом `6726405` (01.06.2026) и на проде дополнительно закрыт nginx-правилом (`return 404`).
 
 ## Файловая структура
 
@@ -16,7 +20,7 @@ bit-company-website/
 ├─ index.html              ← главная страница сайта
 ├─ about.html
 ├─ contact.html
-├─ 404.html
+├─ 404.html                ← брендированная 404 (работает и на проде, и на Pages)
 ├─ products/
 │  ├─ index.html
 │  ├─ timesheet.html
@@ -32,10 +36,23 @@ bit-company-website/
 │  ├─ style.css
 │  ├─ app.js
 │  ├─ icon.svg
+│  ├─ logo.svg
 │  └─ favicon.ico
+├─ oc/                     ← дашборд автоматизации бухгалтерии (React, self-hosted)
+│  ├─ index.html
+│  ├─ react.production.min.js
+│  ├─ react-dom.production.min.js
+│  └─ support.js
+├─ pitch-decks/            ← питч-деки
+│  ├─ index.html           ← выбор деки
+│  ├─ ai/                  ← AI Pitch Deck (index.html + deck-stage.js + react*)
+│  └─ products/            ← «Развитие продуктов» (одиночный index.html ~945 KB)
+├─ reports/                ← отчёты заказчику (не публикуются на Pages)
+│  └─ otchet-14-07.html
 ├─ .github/workflows/
 │  └─ pages.yml            ← workflow деплоя сайта на GitHub Pages
 ├─ CLAUDE.md
+├─ AGENTS.md
 ├─ PRESENTATION.md
 └─ README.md
 ```
@@ -50,8 +67,8 @@ git push origin main
 
 После push:
 
-- GitHub Pages обновится автоматически через `.github/workflows/pages.yml`.
-- Production `bit-company.ru` нужно подтянуть вручную:
+- **GitHub Pages** обновится автоматически — но **только если правка попала в `paths:`** (`*.html` в корне, `assets/**`, `products/**`, `services/**`). Правка внутри `oc/`, `pitch-decks/`, `reports/` или `.md`-доки workflow не запускает. Ручной запуск: `gh workflow run pages.yml`.
+- **Production `bit-company.ru`** нужно подтянуть вручную — он не следит за GitHub:
 
 ```bash
 ssh deploy@bts "cd /opt/sites/bit-company/site && git pull origin main"
@@ -65,16 +82,18 @@ ssh deploy@89.169.128.195 "cd /opt/sites/bit-company/site && git pull origin mai
 
 Nginx reload не нужен: это статический сайт, файлы читаются с диска.
 
+🛑 **Если на сервере в веб-корне есть untracked-файлы** (`git status --short` показывает `??`), `git pull` может отказаться перезаписывать их. Проверять перед деплоем — и помнить, что такие файлы уже публично доступны.
+
 ## GitHub Pages
 
 Workflow собирает `_site` только из публичных файлов:
 
-- `*.html`
+- `*.html` (корневые)
 - `assets/**`
 - `products/**`
 - `services/**`
 
-Документация, служебные файлы и старая презентация не публикуются.
+Документация, служебные файлы, `oc/`, `pitch-decks/` и `reports/` не публикуются.
 
 Для работы Pages в настройках репозитория должно быть:
 
@@ -83,13 +102,25 @@ Workflow собирает `_site` только из публичных файл�
 
 ## Verification
 
+Прод стоит за YC CDN, поэтому обычный `curl` по домену меряет кэш edge, а не сервер. Проверка деплоя — прямо к origin:
+
 ```bash
-curl -s https://bit-company.ru/ | grep -E "<title>"
+# origin, минуя CDN (-k: origin-сертификат может быть просрочен, см. CLAUDE.md)
+curl -s --resolve bit-company.ru:443:89.169.128.195 https://bit-company.ru/ -k | grep -E "<title>"
+
+# через CDN — смотреть cache-status: MISS означает, что ответ пришёл с origin
+curl -sI https://bit-company.ru/ | grep -E "cache-status|last-modified"
+
+# GitHub Pages
 curl -s https://dephaq.github.io/bit-company-website/ | grep -E "<title>"
-curl -s https://dephaq.github.io/bit-company-website/products/smeta.html | grep -E "coverage|Coverage"
 ```
 
-Оба домена должны отдавать один и тот же сайт.
+Совпадать между площадками обязан только маркетинговый сайт. Быстрая сверка одной страницы:
+
+```bash
+shasum -a 256 index.html
+curl -s https://dephaq.github.io/bit-company-website/ | shasum -a 256
+```
 
 ## Откат
 
@@ -99,6 +130,8 @@ Production:
 ssh deploy@bts "cd /opt/sites/bit-company/site && git log --oneline -10"
 ssh deploy@bts "cd /opt/sites/bit-company/site && git reset --hard <prev-sha>"
 ```
+
+`reset --hard` не удаляет untracked-файлы веб-корня — они переживут откат.
 
 GitHub Pages:
 
