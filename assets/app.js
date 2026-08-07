@@ -81,6 +81,19 @@
           setErr(name, '');
         }
       });
+      // required checkboxes (согласие на обработку данных)
+      var requiredChecks = form.querySelectorAll('[data-field][data-required-check="1"]');
+      requiredChecks.forEach(function (wrap) {
+        var name = wrap.getAttribute('data-field');
+        var box = wrap.querySelector('input[type="checkbox"]');
+        if (!box) return;
+        if (!box.checked) {
+          setErr(name, wrap.getAttribute('data-msg') || 'Отметьте согласие.');
+          ok = false;
+        } else {
+          setErr(name, '');
+        }
+      });
       // email
       var emailField = getField('email');
       if (emailField) {
@@ -125,7 +138,12 @@
         var wrap = el.closest('[data-field]');
         if (wrap && wrap.classList.contains('invalid')) {
           var name = wrap.getAttribute('data-field');
-          if ((el.value || '').trim()) setErr(name, '');
+          // у чекбокса value всегда 'on' — годится только checked
+          if (el.type === 'checkbox') {
+            if (el.checked) setErr(name, '');
+          } else if ((el.value || '').trim()) {
+            setErr(name, '');
+          }
         }
       });
     });

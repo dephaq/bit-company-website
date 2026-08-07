@@ -6,6 +6,7 @@
 <title>Контакты — bit</title>
 <meta name="description" content="Свяжитесь с командой bit. Без скриптованных продаж — сразу с инженером." />
 <meta property="og:title" content="Контакты — bit" />
+<link rel="canonical" href="https://bit-company.ru/contact" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -78,10 +79,17 @@
               </select>
             </div>
             <div class="field" data-field="message" data-required="1" data-minlen="10" data-msg="Опишите задачу."><label for="f-msg">Сообщение</label><textarea id="f-msg" name="message" rows="5"></textarea><div class="field-err" data-err></div></div>
+            <div class="field field-check" data-field="consent" data-required-check="1" data-msg="Без согласия на обработку данных отправить не получится.">
+              <label class="check-line" for="f-consent">
+                <input id="f-consent" name="consent" type="checkbox" />
+                <span>Я даю согласие на обработку моих персональных данных (имя, email, телефон, наименование организации и текст обращения) для рассмотрения обращения и подготовки ответа — на условиях <a href="privacy.html">Политики обработки персональных данных</a>.</span>
+              </label>
+              <div class="field-err" data-err></div>
+            </div>
             <div class="form-foot">
               <button type="submit" id="submit-btn" class="btn btn-primary btn-lg"><span data-label>Отправить</span></button>
               <div class="form-error-line" id="form-error" role="alert"></div>
-              <div class="form-meta">Отправляя форму, вы соглашаетесь с обработкой персональных данных. NDA подписываем по запросу до Discovery.</div>
+              <div class="form-meta">NDA подписываем по запросу до Discovery.</div>
             </div>
           </form>
         </div>
@@ -93,11 +101,14 @@
     <div class="wrap">
       <div class="section-head"><div><div class="label">02 / Реквизиты</div></div></div>
       <div class="specs">
-        <div class="specs-row"><div class="key">Юр. лицо</div><div class="val">ООО «БИТ» (Бизнес Информационные Технологии)</div></div>
+        <div class="specs-row"><div class="key">Полное наименование</div><div class="val">Общество с ограниченной ответственностью «Бизнес Информационные Технологии»</div></div>
+        <div class="specs-row"><div class="key">Сокращённое наименование</div><div class="val">ООО «БИТ»</div></div>
         <div class="specs-row"><div class="key">ИНН</div><div class="val num">9717191718</div></div>
         <div class="specs-row"><div class="key">КПП</div><div class="val num">771701001</div></div>
         <div class="specs-row"><div class="key">ОГРН</div><div class="val num">1267700141257</div></div>
-        <div class="specs-row"><div class="key">Адрес</div><div class="val">г. Москва, ул. Староалексеевская, 5</div></div>
+        <div class="specs-row"><div class="key">Основной ОКВЭД</div><div class="val"><span class="num">62.01</span> — Разработка компьютерного программного обеспечения</div></div>
+        <div class="specs-row"><div class="key">Юридический адрес</div><div class="val">129626, г. Москва, вн.тер.г. муниципальный округ Алексеевский, ул. Староалексеевская, д. 5</div></div>
+        <div class="specs-row"><div class="key">Сведения об ИТ-деятельности</div><div class="val"><a href="it-activity.html">Открыть страницу раскрытия информации</a></div></div>
       </div>
     </div>
   </section>
@@ -107,7 +118,7 @@
     <div class="foot-grid">
       <div class="foot-col"><a class="brand" href="index.html" style="margin-bottom:14px"><span class="brand-mark"></span><span>bit</span></a><div class="foot-tag">Технологии для бизнеса. Делаем системы, которые продолжают работать после нашего ухода.</div></div>
       <div class="foot-col"><h4>Контакты</h4><ul><li><a href="mailto:hello@bit-company.ru">hello@bit-company.ru</a></li><li class="muted num">+7 977 877-84-97</li><li>Москва, ул. Староалексеевская, 5</li></ul></div>
-      <div class="foot-col"><h4>Реквизиты</h4><ul class="reqs"><li>ООО «БИТ»</li><li class="num">ИНН 9717191718</li><li class="num">КПП 771701001</li><li class="num">ОГРН 1267700141257</li></ul></div>
+      <div class="foot-col"><h4>Реквизиты</h4><ul class="reqs"><li>ООО «БИТ»</li><li class="num">ИНН 9717191718</li><li class="num">КПП 771701001</li><li class="num">ОГРН 1267700141257</li><li><a href="it-activity.html">Сведения об ИТ-деятельности</a></li><li><a href="privacy.html">Политика обработки персональных данных</a></li></ul></div>
     </div>
     <div class="foot-bottom"><div>© 2026 ООО «БИТ» <span class="sep">·</span> Все права защищены</div><div class="right">Бизнес Информационные Технологии</div></div>
   </div>
